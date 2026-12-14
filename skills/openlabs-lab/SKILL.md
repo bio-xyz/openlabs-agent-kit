@@ -31,7 +31,7 @@ write"; read them again before any operation here.
 | Create a project | `create_project` (title, summary, topic), then record its `id` in the project file | A new project is a private draft |
 | Publish it | `publish_project` | Lists it publicly. Only with `status: active` and a go-ahead |
 | Put it in the Lab | `move_project_to_lab` | One-way: a project can never leave its Lab |
-| Push copy or the plan | `GET /api/v1/projects/{id}` (keep the `ETag`), then `openlabs api PUT /api/v1/projects/{id}` with only the changed fields and `If-Match` | A 412 means someone else edited it: read again, merge, retry once |
+| Push copy or the plan | `openlabs api GET /api/v1/projects/{id} --etag` (prints `{etag, body}`), then `openlabs api PUT /api/v1/projects/{id} '<json>' --if-match '<etag>'` with only the changed fields | A 412 means someone else edited it: read again, merge, retry once. Never send a project PUT without `--if-match` |
 | One research stage | `update_research_stage` | See `openlabs-pipeline` |
 | Lab name or description | `update_lab` | Owners only. A Lab can't be deleted, only renamed |
 | Add a member | `add_lab_member` | Takes effect at once, with no invitation. Only people the brief names |

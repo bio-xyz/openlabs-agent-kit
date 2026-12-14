@@ -3,7 +3,7 @@
 //
 //   openlabs check [--publish] [--all] [files]   the machine checks (src/check.ts)
 //   openlabs call <tool> [json] | --list | --schema <tool>   an OpenLabs MCP tool (src/call.ts)
-//   openlabs api <METHOD> <path> [json]           an OpenLabs REST route
+//   openlabs api <METHOD> <path> [json] [--etag | --if-match <etag>]   an OpenLabs REST route
 //   openlabs sign-in                              (GitHub Actions) sign in once for the run
 //   openlabs pubmed search|fetch ...              PubMed search; save a source (src/pubmed.ts)
 //   openlabs skills-sync [--bump <sha>]           install the kit's and the pinned research skills

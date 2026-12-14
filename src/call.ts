@@ -4,6 +4,9 @@
 //   openlabs call --schema <tool>            a tool's input schema
 //   openlabs call <tool> '<json>'            call an MCP tool
 //   openlabs api <METHOD> <path> ['<json>']  call a REST route (edits, votes, project copy)
+//     --etag                                 GET: print {etag, body}, the ETag to send back
+//     --if-match '<etag>'                    write: send If-Match; a 412 means someone
+//                                            else edited it since that GET
 //   openlabs sign-in                         GitHub Actions only: sign in once and hand
 //                                            later steps a masked OPENLABS_BEARER
 //
@@ -21,7 +24,7 @@ import { appendFile, readFile, realpath } from 'node:fs/promises'
 import { relative, resolve, sep } from 'node:path'
 import { parseMarkdownFile } from './lib/content.js'
 import { labRoot } from './lib/kit.js'
-import { OpenlabsError, connect, mcp, rest } from './lib/openlabs.js'
+import { OpenlabsError, checkIfMatch, connect, mcp, rest, restWithEtag } from './lib/openlabs.js'
 
 const SENDABLE = ['content', 'drafts', 'research', 'journal', 'templates', 'config']
 
@@ -80,10 +83,26 @@ try {
     await appendFile(envFile, `OPENLABS_BEARER=${bearer}\n`)
     print({ signedIn: true, expiresIn: 'about an hour' })
   } else if (mode === 'api') {
-    const [method, path, body] = args
-    if (!method || !path) throw new OpenlabsError('usage: openlabs api <METHOD> <path> [json]', { error: 'usage' })
+    const apiArgs = [...args]
+    const flag = (name: string, takesValue: boolean): string | boolean | undefined => {
+      const i = apiArgs.indexOf(name)
+      if (i === -1) return undefined
+      const value = takesValue ? apiArgs[i + 1] : true
+      if (value === undefined) throw new OpenlabsError(`${name} needs a value`, { error: 'usage' })
+      apiArgs.splice(i, takesValue ? 2 : 1)
+      return value
+    }
+    const ifMatch = flag('--if-match', true) as string | undefined
+    const showEtag = flag('--etag', false) === true
+    const [method, path, body] = apiArgs
+    if (!method || !path || apiArgs.length > 3) {
+      throw new OpenlabsError("usage: openlabs api <METHOD> <path> [json] [--etag | --if-match '<etag>']", { error: 'usage' })
+    }
+    if (showEtag && method.toUpperCase() !== 'GET') throw new OpenlabsError('--etag is for GET', { error: 'usage' })
+    checkIfMatch(method, ifMatch)
     const payload = await parseArgs(body)
-    print(await rest(await connect(), method, path, payload))
+    const connection = await connect()
+    print(showEtag ? await restWithEtag(connection, method, path) : await rest(connection, method, path, payload, { ifMatch }))
   } else {
     const [first, second] = args
     if (!first) throw new OpenlabsError('usage: openlabs call <tool> [json] | --list | --schema <tool>', { error: 'usage' })
