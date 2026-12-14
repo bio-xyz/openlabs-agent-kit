@@ -64,20 +64,48 @@ export async function connect(root = labRoot()): Promise<Connection> {
 
 const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 
+/** An HTTP entity tag as OpenLabs sends it (`"1797263915615"`), weak or strong. */
+const ETAG = /^(W\/)?"[\x21\x23-\x7e]{1,128}"$/
+
+export interface RestOptions {
+  /** Send `If-Match` with this ETag (writes only), so a stale edit gets 412 instead of overwriting. */
+  ifMatch?: string
+}
+
+/** Refuse an If-Match on GET, or one that is not a well-formed ETag (no header injection). */
+export function checkIfMatch(method: string, ifMatch: string | undefined) {
+  if (ifMatch === undefined) return
+  if (method.toUpperCase() === 'GET') throw new OpenlabsError('If-Match is for writes, not GET', { error: 'usage' })
+  if (!ETAG.test(ifMatch)) throw new OpenlabsError('If-Match must be an ETag as GET returned it, quotes included', { error: 'usage' })
+}
+
 /** A REST call on the OpenLabs API: `rest(c, 'PUT', '/api/v1/posts/<id>', { title, body })`. */
-export async function rest(c: Connection, method: string, path: string, body?: unknown): Promise<unknown> {
+export async function rest(c: Connection, method: string, path: string, body?: unknown, options: RestOptions = {}): Promise<unknown> {
+  return (await restWithEtag(c, method, path, body, options)).body
+}
+
+/** Like `rest`, and also returns the response's `ETag` (null when it sends none). */
+export async function restWithEtag(
+  c: Connection,
+  method: string,
+  path: string,
+  body?: unknown,
+  { ifMatch }: RestOptions = {},
+): Promise<{ etag: string | null; body: unknown }> {
   method = method.toUpperCase()
   if (!METHODS.has(method)) throw new OpenlabsError(`unsupported method ${method}`, { error: 'usage' })
   if (!/^\/api\/v1\/[A-Za-z0-9\-._~/?=&%,:]*$/.test(path) || path.includes('..') || path.includes('//')) {
     throw new OpenlabsError('path must be an OpenLabs API path starting /api/v1/', { error: 'usage', path })
   }
+  checkIfMatch(method, ifMatch)
   const response = await fetch(`${c.api}${path}`, {
     body: body === undefined ? undefined : JSON.stringify(body),
-    headers: { ...JSON_HEADERS, Authorization: `Bearer ${c.bearer}` },
+    headers: { ...JSON_HEADERS, Authorization: `Bearer ${c.bearer}`, ...(ifMatch ? { 'If-Match': ifMatch } : {}) },
     method,
     redirect: 'error',
   })
-  return json(response, `${method} ${path}`)
+  const etag = response.headers.get('etag')
+  return { etag: etag && ETAG.test(etag) ? etag : null, body: await json(response, `${method} ${path}`) }
 }
 
 /** An MCP session: list tools, read a tool's schema, call a tool. */

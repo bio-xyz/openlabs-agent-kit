@@ -168,6 +168,35 @@ test('api: only OpenLabs API paths and plain methods', async () => {
   }
 })
 
+test('api: If-Match only on writes, only a well-formed ETag', async () => {
+  const { rest } = await import('../src/lib/openlabs.js')
+  const c = { api: 'https://api.openlabs.bio.xyz', bearer: 'x' }
+  const path = '/api/v1/projects/p'
+  await assert.rejects(rest(c, 'GET', path, undefined, { ifMatch: '"1"' }), /for writes/)
+  for (const bad of ['1797263915615', '"1"\r\nX-Evil: 1', '"a b"', '""x', '"' + 'a'.repeat(200) + '"']) {
+    await assert.rejects(rest(c, 'PUT', path, {}, { ifMatch: bad }), /must be an ETag/, bad)
+  }
+})
+
+test('api: sends If-Match and returns the ETag', async () => {
+  const { rest, restWithEtag } = await import('../src/lib/openlabs.js')
+  const c = { api: 'https://api.openlabs.bio.xyz', bearer: 'x' }
+  const real = globalThis.fetch
+  const sent: Array<Record<string, string>> = []
+  globalThis.fetch = (async (_url: string, init: RequestInit) => {
+    sent.push(init.headers as Record<string, string>)
+    return new Response('{"ok":true}', { status: 200, headers: { etag: '"1797263915615"' } })
+  }) as typeof fetch
+  try {
+    assert.deepEqual(await restWithEtag(c, 'GET', '/api/v1/projects/p'), { etag: '"1797263915615"', body: { ok: true } })
+    assert.equal(sent[0]['If-Match'], undefined)
+    assert.deepEqual(await rest(c, 'PUT', '/api/v1/projects/p', { summary: 's' }, { ifMatch: 'W/"1797263915615"' }), { ok: true })
+    assert.equal(sent[1]['If-Match'], 'W/"1797263915615"')
+  } finally {
+    globalThis.fetch = real
+  }
+})
+
 test('lint config: lab rules first, then the base; lists joined', () => {
   const config = loadLintConfig<{ bannedPatterns: Array<{ reason: string }>; labelledKinds: string[] }>(root)
   assert.ok(config.bannedPatterns.length > 0)

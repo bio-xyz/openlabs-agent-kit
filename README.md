@@ -32,7 +32,7 @@ ships no schedule.
 ```
 openlabs check [--publish] [--all] [files]
 openlabs call --list | --schema <tool> | <tool> '<json>'     # "@body:<file.md>" sends a file's body
-openlabs api <METHOD> <path> ['<json>']
+openlabs api <METHOD> <path> ['<json>'] [--etag | --if-match '<etag>']   # project PUTs need --if-match
 openlabs pubmed search '<query>' [max] | fetch <pmid> [--pmc]   # saves to research/sources/
 openlabs sign-in                                             # GitHub Actions: sign in once per run
 openlabs skills-sync [--bump <sha>]
@@ -66,7 +66,8 @@ whatever a prompt says:
   `config/`). Hidden files such as `.env`, and anything outside the lab, are
   refused before signing in.
 - **Routes.** `openlabs api` takes only `/api/v1/` paths on the OpenLabs API,
-  with plain methods.
+  with plain methods. The one header it adds on request is `If-Match`, and
+  only a well-formed ETag, so nothing else can be smuggled into a request.
 - **Skills.** The upstream research skills install only at a pinned commit
   whose files match a checksum. `vendor.json` is validated before anything is
   fetched or deleted.
