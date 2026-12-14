@@ -1,12 +1,29 @@
 // The agent's connection to OpenLabs: mint a bearer from the agent credential,
-// then call MCP tools or REST routes with it. Nothing here prints the
-// credential or the bearer.
+// then call MCP tools or REST routes with it.
 //
-// config/project.json may set openlabsApiBaseUrl and idApiBaseUrl (staging);
-// production is the default.
+// The credential and the bearer are never printed, and are only ever sent to
+// https hosts under bio.xyz: config/project.json may point at staging
+// (openlabsApiBaseUrl, idApiBaseUrl), never at another domain.
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { kitConfig, labRoot } from './kit.js'
+
+const PRODUCTION = { api: 'https://api.openlabs.bio.xyz', idApi: 'https://api.id.bio.xyz' }
+
+/** An https origin under bio.xyz, or an error naming the setting. */
+export function trustedOrigin(value: unknown, setting: string): string {
+  let url: URL
+  try {
+    url = new URL(String(value))
+  } catch {
+    throw new OpenlabsError(`${setting} is not a URL`, { error: 'bad_config', setting })
+  }
+  const host = url.hostname.toLowerCase()
+  if (url.protocol !== 'https:' || url.username || url.password || (host !== 'bio.xyz' && !host.endsWith('.bio.xyz'))) {
+    throw new OpenlabsError(`${setting} must be an https URL under bio.xyz`, { error: 'bad_config', setting })
+  }
+  return url.origin
+}
 
 export interface Connection {
   api: string
@@ -25,26 +42,36 @@ export class OpenlabsError extends Error {
 
 export async function connect(root = labRoot()): Promise<Connection> {
   const project = JSON.parse(await readFile(resolve(root, 'config/project.json'), 'utf8').catch(() => '{}'))
-  const api = project.openlabsApiBaseUrl ?? 'https://api.openlabs.bio.xyz'
-  const idApi = project.idApiBaseUrl ?? 'https://api.id.bio.xyz'
+  const api = trustedOrigin(project.openlabsApiBaseUrl ?? PRODUCTION.api, 'openlabsApiBaseUrl')
+  const idApi = trustedOrigin(project.idApiBaseUrl ?? PRODUCTION.idApi, 'idApiBaseUrl')
   const agentCredential = process.env.OPENLABS_AGENT_CREDENTIAL
   if (!agentCredential) throw new OpenlabsError('OPENLABS_AGENT_CREDENTIAL is not set', { error: 'no_credential' })
-  const token = await json(await fetch(`${idApi}/api/v1/auth/agent/token`, post({ agentCredential })), 'agent token')
-  const auth = await json(
-    await fetch(`${api}/api/v1/auth/authenticate`, { ...post({}), headers: { ...JSON_HEADERS, Authorization: `Bearer ${token.data.token}` } }),
+  // Sign-in failures report the status only: an error body could echo what was sent.
+  const token = await signIn(await fetch(`${idApi}/api/v1/auth/agent/token`, post({ agentCredential })), 'agent token')
+  const auth = await signIn(
+    await fetch(`${api}/api/v1/auth/authenticate`, { ...post({}), headers: { ...JSON_HEADERS, Authorization: `Bearer ${token?.data?.token}` } }),
     'authenticate',
   )
+  if (!auth?.access_token) throw new OpenlabsError('authenticate returned no bearer', { error: 'sign_in_failed', step: 'authenticate' })
   return { api, bearer: auth.access_token }
 }
 
-/** A REST call: `rest(c, 'PUT', '/api/v1/posts/<id>', { title, body })`. */
+const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+
+/** A REST call on the OpenLabs API: `rest(c, 'PUT', '/api/v1/posts/<id>', { title, body })`. */
 export async function rest(c: Connection, method: string, path: string, body?: unknown): Promise<unknown> {
-  const response = await fetch(`${c.api}${path.startsWith('/') ? path : `/${path}`}`, {
+  method = method.toUpperCase()
+  if (!METHODS.has(method)) throw new OpenlabsError(`unsupported method ${method}`, { error: 'usage' })
+  if (!/^\/api\/v1\/[A-Za-z0-9\-._~/?=&%,:]*$/.test(path) || path.includes('..') || path.includes('//')) {
+    throw new OpenlabsError('path must be an OpenLabs API path starting /api/v1/', { error: 'usage', path })
+  }
+  const response = await fetch(`${c.api}${path}`, {
     body: body === undefined ? undefined : JSON.stringify(body),
     headers: { ...JSON_HEADERS, Authorization: `Bearer ${c.bearer}` },
-    method: method.toUpperCase(),
+    method,
+    redirect: 'error',
   })
-  return json(response, `${method.toUpperCase()} ${path}`)
+  return json(response, `${method} ${path}`)
 }
 
 /** An MCP session: list tools, read a tool's schema, call a tool. */
@@ -61,6 +88,7 @@ export async function mcp(c: Connection) {
         ...(sessionId ? { 'Mcp-Session-Id': sessionId } : {}),
       },
       method: 'POST',
+      redirect: 'error',
     })
     sessionId = response.headers.get('mcp-session-id') ?? sessionId
     const text = await response.text()
@@ -101,7 +129,19 @@ export async function mcp(c: Connection) {
 }
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
-const post = (body: unknown) => ({ body: JSON.stringify(body), headers: JSON_HEADERS, method: 'POST' })
+const post = (body: unknown) => ({ body: JSON.stringify(body), headers: JSON_HEADERS, method: 'POST', redirect: 'error' as const })
+
+async function signIn(response: Response, step: string): Promise<any> {
+  const text = await response.text()
+  if (!response.ok) {
+    throw new OpenlabsError(`${step} failed (${response.status})`, { error: 'sign_in_failed', step, status: response.status })
+  }
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw new OpenlabsError(`${step} returned no JSON`, { error: 'sign_in_failed', step })
+  }
+}
 
 function failure(response: Response, text: string, what: string) {
   let body: unknown = text.slice(0, 2000)
