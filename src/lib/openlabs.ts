@@ -1,9 +1,13 @@
 // The agent's connection to OpenLabs: mint a bearer from the agent credential,
 // then call MCP tools or REST routes with it.
 //
-// The credential and the bearer are never printed, and are only ever sent to
+// The credential and the bearer are never printed (except as a masked
+// GitHub Actions env value by `openlabs sign-in`), and are only ever sent to
 // https hosts under bio.xyz: config/project.json may point at staging
 // (openlabsApiBaseUrl, idApiBaseUrl), never at another domain.
+//
+// OPENLABS_BEARER, when set, is used as is: a run signs in once (the bearer
+// lasts an hour) instead of on every call, which OpenLabs rate-limits.
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { kitConfig, labRoot } from './kit.js'
@@ -44,8 +48,10 @@ export async function connect(root = labRoot()): Promise<Connection> {
   const project = JSON.parse(await readFile(resolve(root, 'config/project.json'), 'utf8').catch(() => '{}'))
   const api = trustedOrigin(project.openlabsApiBaseUrl ?? PRODUCTION.api, 'openlabsApiBaseUrl')
   const idApi = trustedOrigin(project.idApiBaseUrl ?? PRODUCTION.idApi, 'idApiBaseUrl')
+  const bearer = process.env.OPENLABS_BEARER
+  if (bearer) return { api, bearer }
   const agentCredential = process.env.OPENLABS_AGENT_CREDENTIAL
-  if (!agentCredential) throw new OpenlabsError('OPENLABS_AGENT_CREDENTIAL is not set', { error: 'no_credential' })
+  if (!agentCredential) throw new OpenlabsError('neither OPENLABS_BEARER nor OPENLABS_AGENT_CREDENTIAL is set', { error: 'no_credential' })
   // Sign-in failures report the status only: an error body could echo what was sent.
   const token = await signIn(await fetch(`${idApi}/api/v1/auth/agent/token`, post({ agentCredential })), 'agent token')
   const auth = await signIn(

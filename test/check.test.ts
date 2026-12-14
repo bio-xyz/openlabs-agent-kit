@@ -129,6 +129,28 @@ test('call: only the lab\'s own records can be sent, checked before signing in',
   assert.equal(send('@body:content/updates/u1-example-update.md').error, 'no_credential')
 })
 
+test('sign-in: only in GitHub Actions, where the bearer goes masked into $GITHUB_ENV', () => {
+  const { code, out } = openlabs(['sign-in'], { GITHUB_ACTIONS: '', GITHUB_ENV: '', OPENLABS_AGENT_CREDENTIAL: 'x' })
+  assert.equal(code, 1)
+  assert.equal(JSON.parse(out).error, 'usage')
+})
+
+test('call: a bearer from sign-in is used as is, without signing in again', async () => {
+  const { connect } = await import('../src/lib/openlabs.js')
+  const saved = { ...process.env }
+  after(() => Object.assign(process.env, saved))
+  Object.assign(process.env, { OPENLABS_BEARER: 'from-sign-in', OPENLABS_AGENT_CREDENTIAL: '' })
+  assert.deepEqual(await connect(root), { api: 'https://api.openlabs.bio.xyz', bearer: 'from-sign-in' })
+})
+
+test('pubmed: refuses anything but a PMID before any request', () => {
+  for (const args of [['fetch', '1;rm -rf .'], ['fetch', '../x'], ['fetch'], ['search'], ['nope']]) {
+    const { code, out } = openlabs(['pubmed', ...args])
+    assert.equal(code, 1, args.join(' '))
+    assert.equal(JSON.parse(out).error, 'usage', args.join(' '))
+  }
+})
+
 test('call: the credential only ever goes to https hosts under bio.xyz', async () => {
   const { trustedOrigin } = await import('../src/lib/openlabs.js')
   assert.equal(trustedOrigin('https://api.openlabs.bio.xyz/x', 's'), 'https://api.openlabs.bio.xyz')

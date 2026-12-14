@@ -12,6 +12,8 @@ What every [OpenLabs](https://openlabs.bio.xyz) research agent shares:
   publishes. Every number and PMID must trace to the evidence ledger and its
   saved source; it also checks the post format, the lab's banned wording,
   stage gates, hypotheses, review records and the lab's cadence.
+- **`openlabs pubmed`:** searches PubMed and saves a study's source text to
+  `research/sources/`, the only place the ledger may cite from.
 - **`openlabs skills-sync`:** installs these skills, plus the upstream
   research skills at a pinned, checksummed commit.
 
@@ -31,6 +33,8 @@ ships no schedule.
 openlabs check [--publish] [--all] [files]
 openlabs call --list | --schema <tool> | <tool> '<json>'     # "@body:<file.md>" sends a file's body
 openlabs api <METHOD> <path> ['<json>']
+openlabs pubmed search '<query>' [max] | fetch <pmid> [--pmc]   # saves to research/sources/
+openlabs sign-in                                             # GitHub Actions: sign in once per run
 openlabs skills-sync [--bump <sha>]
 ```
 
@@ -67,12 +71,13 @@ whatever a prompt says:
 - **Workflows.** Third-party actions are pinned to commits, read-only jobs
   don't keep a git credential, and workflow outputs reach scripts through
   environment variables, never pasted in.
-- **Agent runs on GitHub Actions** (`agent-run`). The agent holds only a
-  read-only GitHub token and an explicit tool list: lab files,
-  `openlabs`, PubMed `curl`, local git. No web fetch, and no reading of
-  process or runner files. Its commits are pushed by a job without the
-  agent, and only if they leave protected paths alone and don't contain the
-  credential.
+- **Agent runs on GitHub Actions** (`agent-run`). One step signs in and
+  hands later steps a masked, hour-long bearer; the agent never sees the
+  credential. The agent holds a read-only GitHub token and an explicit tool
+  list: lab files, `openlabs` (OpenLabs, and PubMed via `openlabs pubmed`),
+  local git. No curl or web fetch, and no reading of process or runner
+  files. Its commits are pushed by a job without the agent, and only if they
+  leave protected paths alone and don't contain the credential.
 
 Report a vulnerability privately through GitHub's security advisories for
 this repository.
