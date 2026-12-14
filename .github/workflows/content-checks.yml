@@ -1,8 +1,10 @@
-# Reusable workflow (openlabs check on every PR and push). A lab calls it from a short workflow of its own:
+# Reusable workflow: openlabs check on every PR and push. A lab calls it from a
+# short workflow of its own (no secrets needed):
+#   permissions:
+#     contents: read
 #   jobs:
-#     run:
-#       uses: bio-xyz/openlabs-agent-kit/.github/workflows/{this file}@v1
-#       secrets: inherit
+#     checks:
+#       uses: bio-xyz/openlabs-agent-kit/.github/workflows/content-checks.yml@v1
 # It runs in the lab's repo, with the kit version pinned in the lab's package.json.
 name: Content checks
 
@@ -12,16 +14,20 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 10
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec openlabs check
-      - name: Report posted history (does not fail)
+      - name: Report published history (does not fail)
         run: pnpm exec openlabs check --all || true

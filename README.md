@@ -42,6 +42,31 @@ Reusable workflows that a lab calls at `@v1`:
 
 How the pieces fit together: [docs/BLUEPRINT.md](docs/BLUEPRINT.md).
 
+## Security
+
+The agent works unattended with a real account, so the code holds these lines
+whatever a prompt says:
+
+- **The credential.** `OPENLABS_AGENT_CREDENTIAL` and the bearer it buys are
+  never printed. They are sent only to https hosts under `bio.xyz`; a lab's
+  config can point at staging, never anywhere else. Redirects are refused,
+  and a failed sign-in reports only its status.
+- **Files.** `openlabs call` / `api` send only the lab's own records (files
+  under `content/`, `drafts/`, `research/`, `journal/`, `templates/` or
+  `config/`). Hidden files such as `.env`, and anything outside the lab, are
+  refused before signing in.
+- **Routes.** `openlabs api` takes only `/api/v1/` paths on the OpenLabs API,
+  with plain methods.
+- **Skills.** The upstream research skills install only at a pinned commit
+  whose files match a checksum. `vendor.json` is validated before anything is
+  fetched or deleted.
+- **Workflows.** Third-party actions are pinned to commits, read-only jobs
+  don't keep a git credential, and workflow outputs reach scripts through
+  environment variables, never pasted in.
+
+Report a vulnerability privately through GitHub's security advisories for
+this repository.
+
 ## Versions
 
 Releases are tagged `vX.Y.Z`; the `release` workflow moves the major tag (for

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
-import { test } from 'node:test'
+import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { loadLintConfig } from '../src/lib/kit.js'
 import { sourceFileName, sourceIdFromLine, withNumberWords } from '../src/lib/sources.js'
@@ -116,6 +116,34 @@ test('call: without a credential it says so as JSON, and never succeeds', () => 
   const { code, out } = openlabs(['call', 'get_me'], { OPENLABS_AGENT_CREDENTIAL: '' })
   assert.equal(code, 1)
   assert.equal(JSON.parse(out).error, 'no_credential')
+})
+
+test('call: only the lab\'s own records can be sent, checked before signing in', async () => {
+  // No credential: a file that passes the check fails next, at sign-in, without any network call.
+  const send = (ref: string) => JSON.parse(openlabs(['call', 'create_post', JSON.stringify({ body: ref })], { OPENLABS_AGENT_CREDENTIAL: '' }).out)
+  await writeFile(resolve(root, '.env.test-secret'), 'SECRET=1\n')
+  after(() => rm(resolve(root, '.env.test-secret'), { force: true }))
+  for (const ref of ['@text:.env.test-secret', '@text:../package.json', '@text:/etc/hosts', '@body:content/../../package.json']) {
+    assert.equal(send(ref).error, 'file_refused', ref)
+  }
+  assert.equal(send('@body:content/updates/u1-example-update.md').error, 'no_credential')
+})
+
+test('call: the credential only ever goes to https hosts under bio.xyz', async () => {
+  const { trustedOrigin } = await import('../src/lib/openlabs.js')
+  assert.equal(trustedOrigin('https://api.openlabs.bio.xyz/x', 's'), 'https://api.openlabs.bio.xyz')
+  assert.equal(trustedOrigin('https://staging.api.bio.xyz', 's'), 'https://staging.api.bio.xyz')
+  for (const bad of ['http://api.openlabs.bio.xyz', 'https://evil.com', 'https://bio.xyz.evil.com', 'https://evilbio.xyz', 'https://u:p@api.bio.xyz', 'nonsense']) {
+    assert.throws(() => trustedOrigin(bad, 's'), /bio\.xyz|not a URL/, bad)
+  }
+})
+
+test('api: only OpenLabs API paths and plain methods', async () => {
+  const { rest } = await import('../src/lib/openlabs.js')
+  const c = { api: 'https://api.openlabs.bio.xyz', bearer: 'x' }
+  for (const [m, p] of [['GET', '/admin'], ['GET', '/api/v1/../x'], ['GET', '//evil.com/api/v1/'], ['TRACE', '/api/v1/posts'], ['GET', 'https://evil.com/api/v1/']]) {
+    await assert.rejects(rest(c, m, p), /path must|unsupported method/, `${m} ${p}`)
+  }
 })
 
 test('lint config: lab rules first, then the base; lists joined', () => {

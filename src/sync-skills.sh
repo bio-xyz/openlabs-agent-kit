@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Install the engine's own openlabs-* skills (kit/skills, local, no network),
-# then fetch the research skills listed in .agents/skills/vendor.json at the
-# pinned upstream commit. The skills are not committed to this repo; every agent run
-# fetches them, and a checksum makes sure they are exactly the reviewed files.
+# Install the kit's own openlabs-* skills (local, no network), then fetch the
+# research skills listed in the lab's .agents/skills/vendor.json at the pinned
+# upstream commit. Labs don't commit the skills; every run fetches them, and a
+# checksum makes sure they are exactly the files a human reviewed.
 #
-#   pnpm skills:sync              fetch at the pin, verify treeSha256, install
-#   pnpm skills:bump <sha>        fetch at <sha>, write commit + treeSha256 to
-#                                 vendor.json (a human reviews that change)
+#   openlabs skills-sync               fetch at the pin, verify treeSha256, install
+#   openlabs skills-sync --bump <sha>  fetch at <sha>, write commit + treeSha256 to
+#                                      vendor.json (a human reviews that change)
 #
 # SKILLS_DEST=<dir> installs somewhere other than .agents/skills (used by CI to
 # compare two versions). Needs: curl, tar, node, shasum. No GitHub auth.
@@ -17,7 +17,7 @@ engine="$(cd "$(dirname "$0")/.." && pwd)"
 manifest="$root/.agents/skills/vendor.json"
 dest="${SKILLS_DEST:-$root/.agents/skills}"
 
-# The engine's skills come first and need no network, so an agent whose
+# The kit's skills come first and need no network, so an agent whose
 # upstream fetch fails still has the pipeline and its rules.
 mkdir -p "$dest"
 for dir in "$engine"/skills/*/; do
@@ -25,7 +25,7 @@ for dir in "$engine"/skills/*/; do
   rm -rf "${dest:?}/$name"
   cp -R "$dir" "$dest/$name"
 done
-echo "Engine skills installed: $(cd "$engine/skills" && ls -d */ | tr -d / | tr '\n' ' ')"
+echo "Kit skills installed: $(cd "$engine/skills" && ls -d */ | tr -d / | tr '\n' ' ')"
 
 mode="sync"
 target=""
@@ -42,6 +42,17 @@ expected="$(field 'm.source.treeSha256 || ""')"
 skills="$(field 'm.skills.join(" ")')"
 excludes="$(field 'm.exclude.join("\n")')"
 commit="${target:-$pinned}"
+
+# vendor.json is data: refuse anything that could reach outside the work folder.
+[[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "vendor.json: bad source.repo" >&2; exit 1; }
+[[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "vendor.json: commit must be a full 40-character sha" >&2; exit 1; }
+for skill in $skills; do
+  [[ "$skill" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "vendor.json: bad skill name: $skill" >&2; exit 1; }
+done
+while IFS= read -r path; do
+  [ -z "$path" ] || [[ "$path" =~ ^[A-Za-z0-9_][A-Za-z0-9_./-]*$ && "$path" != *..* ]] \
+    || { echo "vendor.json: bad exclude path: $path" >&2; exit 1; }
+done <<< "$excludes"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
