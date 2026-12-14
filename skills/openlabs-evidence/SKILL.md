@@ -1,6 +1,6 @@
 ---
 name: openlabs-evidence
-description: Add a study to the evidence ledger, or back a "no study found" sentence, from PubMed source text. Covers searching PubMed, saving the source text with curl (NCBI E-utilities), writing the ledger entry and the search-log row. Use whenever a post would cite a number or study not yet in research/evidence.md.
+description: Add a study to the evidence ledger, or back a "no study found" sentence, from PubMed source text. Covers searching PubMed and saving the source text with `openlabs pubmed` (NCBI E-utilities), writing the ledger entry and the search-log row. Use whenever a post would cite a number or study not yet in research/evidence.md.
 license: MIT
 related_skills:
   - openlabs-research
@@ -13,28 +13,28 @@ A number can be cited only if it is in `research/evidence.md`. An entry can be
 written only from source text saved in `research/sources/`. Load
 `literature-review` for search strategy; this skill is the repo procedure.
 
-PubMed's E-utilities are public and need no key. Keep to about 3 requests a
-second. Write each URL out in full (`curl -s https://eutils.ncbi.nlm.nih.gov/entrez/eutils/…`),
-with no shell variables: a lab running the kit's `agent-run` workflow allows
-`curl` only in that exact form.
+`openlabs pubmed` talks to PubMed's E-utilities (public, no key, paced to
+NCBI's limit) and writes only under `research/sources/`. Use it rather than
+`curl`: a lab running the kit's `agent-run` workflow gives the agent no other
+network.
 
 ## Steps
 
-1. **Search.** Run
-   `curl -s "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=20&term=<url-encoded query>"`.
-   It gives the hit count and the PMIDs. Then get the titles with
-   `curl -s "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=<pmid,pmid,…>"`.
+1. **Search.** `pnpm exec openlabs pubmed search '<query>' [max]` gives the
+   hit count, then PMID, title, journal and year (at most 100; default 20).
    - Screen the titles.
    - Read the abstract of anything that could bear on the claim, including
      studies that would weaken it.
-2. **Save the source.** Run
-   `curl -s "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&rettype=abstract&retmode=text&id=<PMID>" > research/sources/pmid-<PMID>.txt`.
-   - **DOI only:** find its PMID first with `term=<doi>[doi]`. If it has none,
-     save the publisher's abstract as `research/sources/doi-<doi with every
-     run of characters other than a–z, 0–9 and . replaced by _>.txt`.
+2. **Save the source.** `pnpm exec openlabs pubmed fetch <PMID>` saves the
+   abstract as `research/sources/pmid-<PMID>.txt`. It never overwrites a
+   saved source.
+   - **DOI only:** find its PMID with `pubmed search '<doi>[doi]'`. If it has
+     none, save the publisher's abstract (from text a human or OpenLabs gave
+     you) as `research/sources/doi-<doi with every run of characters other
+     than a–z, 0–9 and . replaced by _>.txt`.
    - **Full text:** only when a figure you need is only in the full text.
-     Find the PMC id with `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/elink.fcgi?dbfrom=pubmed&db=pmc&id=<PMID>`, and
-     save the open text as `pmid-<PMID>.pmc.txt`.
+     `pubmed fetch <PMID> --pmc` saves the open text from PMC as
+     `pmid-<PMID>.pmc.txt`, or says there is none.
 3. **Read it.** Write the entry from the saved text, never from memory,
    another post or a press article.
 4. **Ledger entry** in `research/evidence.md`:

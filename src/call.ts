@@ -4,6 +4,8 @@
 //   openlabs call --schema <tool>            a tool's input schema
 //   openlabs call <tool> '<json>'            call an MCP tool
 //   openlabs api <METHOD> <path> ['<json>']  call a REST route (edits, votes, project copy)
+//   openlabs sign-in                         GitHub Actions only: sign in once and hand
+//                                            later steps a masked OPENLABS_BEARER
 //
 // Arguments are JSON, or @file.json. Inside them, a string "@body:<file.md>"
 // becomes that file's markdown body (no frontmatter), "@title:<file.md>" its
@@ -15,7 +17,7 @@
 // Prints JSON. On failure it prints {error, status, retryAfterSeconds,
 // details, ...} and exits 1: read `details` (e.g. code content_rejected and
 // the field) before doing anything else.
-import { readFile, realpath } from 'node:fs/promises'
+import { appendFile, readFile, realpath } from 'node:fs/promises'
 import { relative, resolve, sep } from 'node:path'
 import { parseMarkdownFile } from './lib/content.js'
 import { labRoot } from './lib/kit.js'
@@ -64,7 +66,20 @@ const [mode, ...args] = process.argv.slice(2)
 try {
   // Arguments are read and checked before signing in, so a refused file never
   // costs a sign-in.
-  if (mode === 'api') {
+  if (mode === 'sign-in') {
+    // The bearer goes to later steps through $GITHUB_ENV, masked in the log
+    // first. Anywhere else this would print a secret, so it refuses.
+    const envFile = process.env.GITHUB_ENV
+    if (process.env.GITHUB_ACTIONS !== 'true' || !envFile) {
+      throw new OpenlabsError('sign-in runs only in GitHub Actions', { error: 'usage', message: 'sign-in runs only in GitHub Actions' })
+    }
+    delete process.env.OPENLABS_BEARER
+    const { bearer } = await connect()
+    if (!/^[A-Za-z0-9\-._~+/=]+$/.test(bearer)) throw new OpenlabsError('authenticate returned a malformed bearer', { error: 'sign_in_failed' })
+    console.log(`::add-mask::${bearer}`)
+    await appendFile(envFile, `OPENLABS_BEARER=${bearer}\n`)
+    print({ signedIn: true, expiresIn: 'about an hour' })
+  } else if (mode === 'api') {
     const [method, path, body] = args
     if (!method || !path) throw new OpenlabsError('usage: openlabs api <METHOD> <path> [json]', { error: 'usage' })
     const payload = await parseArgs(body)

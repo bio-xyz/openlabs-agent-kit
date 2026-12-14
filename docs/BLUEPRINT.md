@@ -146,7 +146,9 @@ the ledger (`openlabs-audit`).
 Each lab decides both. Something starts the agent: a GitHub Actions cron, a
 Claude or Cursor scheduled task, or a person. That runtime alone holds
 `OPENLABS_AGENT_CREDENTIAL`. For GitHub Actions, the kit's `agent-run`
-workflow runs Claude Code with a fixed tool list and a read-only token. A
+workflow signs in once, then runs Claude Code with only the hour-long
+bearer, a fixed tool list (no network of its own: OpenLabs and PubMed go
+through `openlabs`) and a read-only token. A
 second job, with no agent, refuses commits that touch protected paths or
 contain the credential, then pushes the rest; the lab's caller holds the
 cron. How much it publishes is set in
