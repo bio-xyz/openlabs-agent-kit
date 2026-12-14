@@ -44,7 +44,9 @@ Reusable workflows that a lab calls at `@v1`:
   fixed list of tools and a read-only token; a separate job without the agent
   checks its commits (no protected paths, no credential) and pushes them;
 - `content-checks`: `openlabs check` on every PR and push;
-- `update-kit`: a weekly PR when a newer kit release exists;
+- `update-kit`: moves the lab to a newer kit release, as a PR, or with
+  `auto_apply: true` straight to main for minor and patch releases that pass
+  `openlabs check` (a new major always opens a PR);
 - `update-skills`: a weekly PR when the pinned research skills change
   upstream.
 
