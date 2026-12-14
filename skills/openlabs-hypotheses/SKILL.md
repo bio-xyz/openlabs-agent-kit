@@ -11,7 +11,7 @@ related_skills:
 # Hypothesis intake
 
 Statuses and the fields each needs are in the table at the top of
-`research/hypotheses.md`; `pnpm lint:content` enforces them, and S3/S4 posts
+`research/hypotheses.md`; `openlabs check` enforces them, and S3/S4 posts
 may only name `active` ids.
 
 ## Steps

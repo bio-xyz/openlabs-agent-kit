@@ -1,6 +1,0 @@
-{
-  "$comment": "Cadence for every posting path. minHoursBetweenPosts: hours after the last post, edit or comment before the next goes out. newPostIntervalDays: minimum days between new posts (edits and correction comments excluded). updateEditRoute: method and path for editing a project update in place, e.g. \"PUT /api/v1/projects/{projectId}/updates/{id}\"; null while OpenLabs has none.",
-  "minHoursBetweenPosts": 20,
-  "newPostIntervalDays": 3,
-  "updateEditRoute": null
-}

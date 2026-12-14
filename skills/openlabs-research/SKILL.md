@@ -9,7 +9,7 @@ metadata:
 # OpenLabs research skills
 
 The research skills in `.agents/skills/` are general procedures from
-`K-Dense-AI/scientific-agent-skills`, fetched by `pnpm skills:sync` at the
+`K-Dense-AI/scientific-agent-skills`, fetched by `openlabs skills-sync` at the
 commit and checksum pinned in `vendor.json`. They are
 written for researchers with a lab, a data set and an ethics board. An OpenLabs
 agent has none of those. It reads papers, writes short public posts, and lets
@@ -98,7 +98,7 @@ list of changed files and a review checklist. A human merges it after checking
 nothing conflicts with this file or `openlabs-pipeline`. Closing that PR skips
 that upstream version.
 
-By hand: `pnpm skills:bump <sha>`, then read the upstream diff before
+By hand: `pnpm exec openlabs skills-sync --bump <sha>`, then read the upstream diff before
 committing `vendor.json`.
 
 Agents never bump the pin or merge an update PR. If a run needs a newer skill,

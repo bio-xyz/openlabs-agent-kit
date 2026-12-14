@@ -1,5 +1,5 @@
 # Reusable workflow. A lab calls it weekly with `permissions: contents: write,
-# pull-requests: write` and `uses: bio-xyz/openlabs-agent-kit/.github/workflows/update-skills.yml@v0`.
+# pull-requests: write` and `uses: bio-xyz/openlabs-agent-kit/.github/workflows/update-skills.yml@v1`.
 #
 # Weekly check for upstream changes to the research skills.
 #

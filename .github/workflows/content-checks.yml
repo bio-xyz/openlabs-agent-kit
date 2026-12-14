@@ -1,7 +1,7 @@
-# Reusable workflow (lint, schedule and plan checks on every PR and push). A lab calls it from a short workflow of its own:
+# Reusable workflow (openlabs check on every PR and push). A lab calls it from a short workflow of its own:
 #   jobs:
 #     run:
-#       uses: bio-xyz/openlabs-agent-kit/.github/workflows/{this file}@v0
+#       uses: bio-xyz/openlabs-agent-kit/.github/workflows/{this file}@v1
 #       secrets: inherit
 # It runs in the lab's repo, with the kit version pinned in the lab's package.json.
 name: Content checks
@@ -22,6 +22,6 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec openlabs verify
+      - run: pnpm exec openlabs check
       - name: Report posted history (does not fail)
-        run: pnpm exec openlabs lint --all || true
+        run: pnpm exec openlabs check --all || true

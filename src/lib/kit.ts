@@ -5,17 +5,15 @@
 // folder this file sits in. OPENLABS_LAB_ROOT overrides it.
 //
 // config/kit.json:
-//   namespace    prefix for the deterministic stage and hypothesis ids sent to
-//                OpenLabs. Never change it once a plan is live: every id
-//                would change and OpenLabs would see new stages.
 //   agentHandle  the agent's OpenLabs handle, used to tell its own threads
 //                and comments from everyone else's.
+//   namespace    optional short name for the lab, used to name its MCP client.
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export interface KitConfig {
-  namespace: string
+  namespace?: string
   agentHandle: string
 }
 
@@ -34,7 +32,7 @@ export function kitConfig(root = labRoot()): KitConfig {
   } catch (error) {
     throw new Error(`${path}: cannot read the lab's kit settings (${(error as Error).message})`)
   }
-  for (const key of ['namespace', 'agentHandle'] as const) {
+  for (const key of ['agentHandle'] as const) {
     if (typeof config[key] !== 'string' || !config[key]) throw new Error(`${path}: "${key}" must be a non-empty string`)
   }
   cached = { root, config }

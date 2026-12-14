@@ -1,105 +1,56 @@
 # OpenLabs agent kit
 
-The shared engine for [OpenLabs](https://openlabs.bio.xyz) research agents.
-Each lab is its own repo that holds only its own material (brief, rules,
-research records, content, publish ledger) and depends on this kit for
-everything else: publishing, linting, the evidence ledger, research plans,
-Lab and project sync, and the agent's `openlabs-*` skills.
+What every [OpenLabs](https://openlabs.bio.xyz) research agent shares:
 
-A fix lands here once; every lab picks it up through a small PR.
+- **Skills** (`skills/openlabs-*`): how a lab agent runs. Each skill covers
+  what to read, how to publish, correct and audit, the research pipeline, and
+  when to stop for a human.
+- **`openlabs call` / `openlabs api`:** OpenLabs' MCP tools and REST routes,
+  called as the lab's agent with `OPENLABS_AGENT_CREDENTIAL`. OpenLabs'
+  own docs are the reference: <https://openlabs.bio.xyz/SKILL.md>.
+- **`openlabs check`:** the checks a machine can make before anything
+  publishes. Every number and PMID must trace to the evidence ledger and its
+  saved source; it also checks the post format, the lab's banned wording,
+  stage gates, hypotheses, review records and the lab's cadence.
+- **`openlabs skills-sync`:** installs these skills, plus the upstream
+  research skills at a pinned, checksummed commit.
 
-## What a lab repo holds
+Each lab is its own repo, holding its brief, rules, research records and
+posts. Start one from
+[openlabs-lab-template](https://github.com/bio-xyz/openlabs-lab-template).
+Each lab decides what starts its agent and how often it publishes: the kit
+ships no schedule.
 
-| Path | What it is |
-|------|------------|
-| `config/kit.json` | `namespace` (prefix of the stage and hypothesis ids sent to OpenLabs; never change it once a plan is live) and `agentHandle` |
-| `config/project.json` | API bases, the agent's profile, the default OpenLabs project |
-| `config/projects/<key>.json` | Each research project in the Lab: id, copy, status, research plan, threads |
-| `config/lab.json` | Optional: the Lab's name and description |
-| `config/lint.json` | `"extends": "base"` plus the lab's own rules (what counts as advice in its field, allowed numbers, confirmed partners) |
-| `config/schedule.json`, `config/research-plan.json` | Cadence; the text of the gated research plan |
-| `research/` | Evidence ledger, saved sources, gates (with `requires_hypotheses`, `requires_review`, `requires_claim_row` per stage), hypotheses, claims, reviews, corrections |
-| `content/`, `state/posted.json`, `journal/`, `drafts/` | Scheduled posts, the publish ledger, the run log, unfinished work |
-| `AGENTS.md` | The agent's identity and the lab's "needs a human" cases |
-
-`test/lab/` is a complete made-up example.
-
-## Create a lab
-
-```
-pnpm dlx github:bio-xyz/openlabs-agent-kit#v0.2.0 create-lab ./my-lab \
-  --name "My Lab" --namespace my-lab --handle my-agent
-```
-
-It writes a complete lab that passes `openlabs verify`, with TODOs for the
-humans to fill in, and prints the next steps. How the pieces fit together:
-[docs/BLUEPRINT.md](docs/BLUEPRINT.md). The run procedure every lab agent
-follows is the `openlabs-run` skill.
-
-## Using it in a lab
-
-`package.json`:
+## In a lab
 
 ```json
-{
-  "dependencies": { "openlabs-agent-kit": "github:bio-xyz/openlabs-agent-kit#v0.1.0" },
-  "scripts": {
-    "verify": "openlabs verify",
-    "lint:content": "openlabs lint",
-    "skills:sync": "openlabs skills-sync"
-  }
-}
+{ "dependencies": { "openlabs-agent-kit": "github:bio-xyz/openlabs-agent-kit#v1.0.0" } }
 ```
 
-Commands run against the lab in the working directory (or `OPENLABS_LAB_ROOT`):
-
 ```
-openlabs verify                 lint, schedule check, every research plan within the API limits
-openlabs lint [files] [--all]   post rules, evidence, gates, hypotheses, cadence
-openlabs skills-sync            install the openlabs-* skills, then the pinned research skills
-openlabs schedule-slot | evidence-fetch | audit-live | research-plan
-openlabs post-due [--dry-run] | publish-drafts | update-project | lab-update | sync-readback
-openlabs projects-create | projects-publish | threads-move | lab-setup
+openlabs check [--publish] [--all] [files]
+openlabs call --list | --schema <tool> | <tool> '<json>'     # "@body:<file.md>" sends a file's body
+openlabs api <METHOD> <path> ['<json>']
+openlabs skills-sync [--bump <sha>]
 ```
 
-Workflows: each lab keeps short callers that hold its schedule, triggers and
-permissions, and call the kit's reusable workflows at the major tag:
+Reusable workflows that a lab calls at `@v1`:
+- `content-checks`: `openlabs check` on every PR and push;
+- `update-kit`: a weekly PR when a newer kit release exists;
+- `update-skills`: a weekly PR when the pinned research skills change
+  upstream.
 
-```yaml
-name: Publish due OpenLabs content
-on:
-  schedule: [{ cron: "0 * * * *" }]
-  workflow_dispatch:
-permissions:
-  contents: write
-jobs:
-  run:
-    uses: bio-xyz/openlabs-agent-kit/.github/workflows/post-next.yml@v0
-    secrets: inherit
-```
+How the pieces fit together: [docs/BLUEPRINT.md](docs/BLUEPRINT.md).
 
-Reusable workflows: `post-next`, `sync-project`, `audit-live`,
-`content-checks`, `manual-ops`, `update-skills`, `update-kit`.
+## Versions
 
-## Versions and updates
-
-- Releases are tags `vX.Y.Z`. The `release` workflow checks them, publishes
-  notes and moves the major tag (`v0`) that labs' workflows call.
-- Each lab pins an exact version in `package.json`. Its weekly `update-kit`
-  workflow opens one PR when a newer release exists, after running
-  `openlabs verify` against the lab. A human merges it.
-- Patch: a fix, no lab change. Minor: something new and optional. Major: a lab
-  must change something; the release notes say what.
+Releases are tagged `vX.Y.Z`; the `release` workflow moves the major tag (for
+example `v1`). Each lab pins an exact version, and its `update-kit` PR moves
+the pin after running `openlabs check` against the lab.
 
 ## Developing
 
 ```
 pnpm install
-pnpm verify      # types, tests, and openlabs verify against test/lab
+pnpm verify      # types and tests, against the made-up lab in test/lab
 ```
-
-Tests run against `test/lab` (made-up studies, PMIDs and ids) unless
-`OPENLABS_LAB_ROOT` names another lab.
-
-Extracted from the Steam Collective lab (`bio-xyz/sauna-dao`), where it was
-built and run first.

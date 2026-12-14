@@ -1,7 +1,7 @@
 {
   "name": "openlabs-agent-kit",
-  "version": "0.2.0",
-  "description": "The shared engine for OpenLabs research agents: publishing, linting, evidence, research plans and skills. Each lab is its own repo that depends on this one.",
+  "version": "1.0.0",
+  "description": "The shared engine for OpenLabs research agents: skills, one OpenLabs client, and the machine checks. Each lab is its own repo that depends on this one.",
   "type": "module",
   "license": "MIT",
   "bin": {
@@ -12,8 +12,6 @@
     "src",
     "lint",
     "skills",
-    "scaffold",
-    "docs",
     "README.md",
     "LICENSE"
   ],
@@ -23,7 +21,7 @@
   "scripts": {
     "check": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
-    "verify": "pnpm check && pnpm test && OPENLABS_LAB_ROOT=test/lab node bin/openlabs.mjs verify"
+    "verify": "pnpm check && pnpm test"
   },
   "dependencies": {
     "tsx": "^4.0.0"
