@@ -35,6 +35,10 @@ openlabs skills-sync [--bump <sha>]
 ```
 
 Reusable workflows that a lab calls at `@v1`:
+- `agent-run`: one run of the lab's agent (Claude Code), for labs that run it
+  from GitHub Actions. The lab's caller sets when it runs. The agent gets a
+  fixed list of tools and a read-only token; a separate job without the agent
+  checks its commits (no protected paths, no credential) and pushes them;
 - `content-checks`: `openlabs check` on every PR and push;
 - `update-kit`: a weekly PR when a newer kit release exists;
 - `update-skills`: a weekly PR when the pinned research skills change
@@ -63,6 +67,12 @@ whatever a prompt says:
 - **Workflows.** Third-party actions are pinned to commits, read-only jobs
   don't keep a git credential, and workflow outputs reach scripts through
   environment variables, never pasted in.
+- **Agent runs on GitHub Actions** (`agent-run`). The agent holds only a
+  read-only GitHub token and an explicit tool list: lab files,
+  `openlabs`, PubMed `curl`, local git. No web fetch, and no reading of
+  process or runner files. Its commits are pushed by a job without the
+  agent, and only if they leave protected paths alone and don't contain the
+  credential.
 
 Report a vulnerability privately through GitHub's security advisories for
 this repository.
