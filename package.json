@@ -1,13 +1,22 @@
 {
   "name": "openlabs-agent-kit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The shared engine for OpenLabs research agents: publishing, linting, evidence, research plans and skills. Each lab is its own repo that depends on this one.",
   "type": "module",
   "license": "MIT",
   "bin": {
     "openlabs": "bin/openlabs.mjs"
   },
-  "files": ["bin", "src", "lint", "skills", "README.md", "LICENSE"],
+  "files": [
+    "bin",
+    "src",
+    "lint",
+    "skills",
+    "scaffold",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
   "engines": {
     "node": ">=22"
   },

@@ -1,0 +1,23 @@
+{
+  "source": {
+    "repo": "K-Dense-AI/scientific-agent-skills",
+    "commit": "c21d13b3cc2894680229ba9959a53281acb9200e",
+    "license": "MIT",
+    "treeSha256": "130132baf96dcd3e4cd2f7f1d6ca3ad28e6498017db897f6d66210c7d5f784a2"
+  },
+  "skills": [
+    "literature-review",
+    "hypothesis-generation",
+    "experimental-design",
+    "statistical-power",
+    "statistical-analysis",
+    "scientific-writing",
+    "peer-review"
+  ],
+  "exclude": [
+    "literature-review/scripts/generate_schematic.py",
+    "literature-review/scripts/generate_schematic_ai.py",
+    "literature-review/scripts/generate_pdf.py"
+  ],
+  "notes": "Not committed: pnpm skills:sync fetches these skills at source.commit and refuses to install unless their files hash to source.treeSha256. Excluded scripts call a paid image/LLM API (OPENROUTER_API_KEY) or need a LaTeX toolchain. Local rules in .agents/skills/openlabs-research and openlabs-pipeline take precedence over every fetched skill."
+}

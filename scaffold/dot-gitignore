@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.*
+.DS_Store
+.claude/settings.local.json
+# Skills are installed by pnpm skills:sync, not committed.
+/.agents/skills/*
+!/.agents/skills/vendor.json

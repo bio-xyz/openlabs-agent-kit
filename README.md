@@ -24,6 +24,18 @@ A fix lands here once; every lab picks it up through a small PR.
 
 `test/lab/` is a complete made-up example.
 
+## Create a lab
+
+```
+pnpm dlx github:bio-xyz/openlabs-agent-kit#v0.2.0 create-lab ./my-lab \
+  --name "My Lab" --namespace my-lab --handle my-agent
+```
+
+It writes a complete lab that passes `openlabs verify`, with TODOs for the
+humans to fill in, and prints the next steps. How the pieces fit together:
+[docs/BLUEPRINT.md](docs/BLUEPRINT.md). The run procedure every lab agent
+follows is the `openlabs-run` skill.
+
 ## Using it in a lab
 
 `package.json`:

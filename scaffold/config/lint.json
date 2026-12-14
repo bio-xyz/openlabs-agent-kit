@@ -1,0 +1,24 @@
+{
+  "$comment": "Humans own this file. Rules on top of the engine's lint/base.json: add what counts as advice or overclaim in this lab's field, the numbers allowed without a citation (the first question's bands, list markers), and confirmed partners (mirror config/brief.md).",
+  "extends": "base",
+  "schedule": {
+    "time": "17:00:00",
+    "timezone": "Europe/Berlin"
+  },
+  "evidencePath": "research/evidence.md",
+  "allowedNumbers": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10"
+  ],
+  "allowedNumbersNote": "1–10 as list markers, ids and counts of things, not effect sizes.",
+  "bannedPatterns": [],
+  "confirmedPartners": []
+}
