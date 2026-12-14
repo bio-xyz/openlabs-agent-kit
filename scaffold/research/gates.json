@@ -1,0 +1,142 @@
+{
+  "$comment": "Stage gates for the research pipeline. Defined in .agents/skills/openlabs-pipeline/SKILL.md and enforced by pnpm lint:content. A post with `stage: X` may be scheduled only when every gate in X.requires has gate_passed: true. Gates owned by a human may only be passed by a human (passed_by: human). Never delete history; add a note. Per stage, requires_hypotheses, requires_review and requires_claim_row tell the linter that posts at that stage must name active hypotheses, carry a review record (research/reviews/<slug>.md), and (for claims) have a row in research/claims.md.",
+  "stages": [
+    {
+      "id": "S1",
+      "name": "Question and scope",
+      "owner": "human",
+      "skills": [],
+      "requires": [],
+      "criteria": [
+        "First question fixed in config/brief.md",
+        "Population, exposure, outcomes and out-of-scope topics stated"
+      ],
+      "evidence": [
+        "config/brief.md"
+      ],
+      "gate_passed": false
+    },
+    {
+      "id": "S1b",
+      "name": "Hypothesis formalization",
+      "owner": "agent",
+      "skills": [
+        "hypothesis-generation"
+      ],
+      "requires": [
+        "S1"
+      ],
+      "criteria": [
+        "One hypothesis record per outcome in research/hypotheses.md, each with a status (candidate, active, parked, retired)",
+        "Each active record: associational wording, rival explanations, discriminating predictions, operationalization, what would falsify it",
+        "No causal wording for observational evidence"
+      ],
+      "evidence": [],
+      "gate_passed": false
+    },
+    {
+      "id": "S2",
+      "name": "Literature lock",
+      "owner": "agent",
+      "skills": [
+        "literature-review"
+      ],
+      "requires": [
+        "S1b"
+      ],
+      "criteria": [
+        "Every search recorded in research/search-log.md with a PRISMA-style flow per review version",
+        "Every included study in research/evidence.md with PMID or DOI, population, design, finding, limitation",
+        "Evidence review post published with its gaps"
+      ],
+      "evidence": [],
+      "gate_passed": false
+    },
+    {
+      "id": "S3",
+      "name": "Claims under review",
+      "owner": "agent",
+      "skills": [
+        "hypothesis-generation",
+        "peer-review"
+      ],
+      "requires": [
+        "S1b",
+        "S2"
+      ],
+      "criteria": [
+        "Each claim in research/claims.md, linked to a hypothesis id",
+        "4 or more claims reviewed by someone outside the agent"
+      ],
+      "evidence": [],
+      "gate_passed": false,
+      "requires_hypotheses": true,
+      "requires_review": true,
+      "requires_claim_row": true
+    },
+    {
+      "id": "S4",
+      "name": "Protocol",
+      "owner": "agent",
+      "skills": [
+        "experimental-design",
+        "statistical-power"
+      ],
+      "requires": [
+        "S1b",
+        "S2"
+      ],
+      "criteria": [
+        "research/protocol/ has the current version with change log",
+        "Reporting checklist completed: STROBE for an observational design, CONSORT if randomized",
+        "Power calculation published with every input cited or labelled an assumption",
+        "Outside comments received and answered"
+      ],
+      "evidence": [],
+      "gate_passed": false,
+      "requires_hypotheses": true,
+      "requires_review": true
+    },
+    {
+      "id": "S5",
+      "name": "Governance and conflicts of interest",
+      "owner": "human",
+      "skills": [],
+      "requires": [
+        "S1"
+      ],
+      "criteria": [
+        "Governance and data post published",
+        "COI and roles post published with facts supplied by a human"
+      ],
+      "evidence": [],
+      "gate_passed": false
+    },
+    {
+      "id": "S6",
+      "name": "Report",
+      "owner": "human",
+      "skills": [
+        "scientific-writing",
+        "peer-review"
+      ],
+      "requires": [
+        "S3",
+        "S4",
+        "S5"
+      ],
+      "criteria": [
+        "IMRaD report drafted in drafts/report/ from templates/report-imrad.md",
+        "Pre-submission checklist complete",
+        "A human decides it is ready for an academic partner"
+      ],
+      "evidence": [],
+      "gate_passed": false
+    }
+  ],
+  "ops": {
+    "id": "ops",
+    "name": "Operations: updates, corrections, community posts",
+    "requires": []
+  }
+}

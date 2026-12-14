@@ -1,0 +1,17 @@
+# Weekly: if a newer openlabs-agent-kit release exists, open one PR that moves
+# the pin in package.json, after `openlabs verify` passes against this lab.
+# A human merges it.
+name: Update the OpenLabs agent kit
+
+on:
+  schedule:
+    - cron: "30 6 * * 1" # Mondays 06:30 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    uses: bio-xyz/openlabs-agent-kit/.github/workflows/update-kit.yml@v0

@@ -1,0 +1,17 @@
+# Weekly check of everything live on OpenLabs against the current rules and
+# evidence ledger (public API, no secrets). The report is the job summary; the
+# job fails when a live item has errors and no correction applied, scheduled
+# or drafted, and the next agent run then does openlabs-audit.
+name: Audit live content
+
+on:
+  schedule:
+    - cron: "0 7 * * 1" # Mondays 07:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    uses: bio-xyz/openlabs-agent-kit/.github/workflows/audit-live.yml@v0

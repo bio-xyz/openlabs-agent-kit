@@ -1,0 +1,35 @@
+{
+  "name": "{{PACKAGE_NAME}}",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "$comment": "The engine is openlabs-agent-kit, pinned to a release; update-kit.yml opens a PR for each new one. These script names are the lab's interface; the openlabs-* skills use them.",
+  "scripts": {
+    "post:project-claim": "openlabs post-project-claim",
+    "post:project-discussion": "openlabs post-project-discussion",
+    "post:project-vote": "openlabs post-project-vote",
+    "post:due": "openlabs post-due",
+    "validate:schedule": "openlabs validate-schedule",
+    "sync:feedback": "openlabs sync-feedback",
+    "update:profile": "openlabs update-profile",
+    "update:project": "openlabs update-project",
+    "lint:content": "openlabs lint",
+    "verify": "openlabs verify",
+    "skills:sync": "openlabs skills-sync",
+    "skills:bump": "openlabs skills-sync --bump",
+    "evidence:fetch": "openlabs evidence-fetch",
+    "schedule:slot": "openlabs schedule-slot",
+    "audit:live": "openlabs audit-live",
+    "publish:drafts": "openlabs publish-drafts",
+    "lab:setup": "openlabs lab-setup",
+    "lab:update": "openlabs lab-update",
+    "projects:create": "openlabs projects-create",
+    "projects:publish": "openlabs projects-publish",
+    "threads:move": "openlabs threads-move",
+    "research:plan": "openlabs research-plan",
+    "sync:readback": "openlabs sync-readback"
+  },
+  "dependencies": {
+    "openlabs-agent-kit": "github:bio-xyz/openlabs-agent-kit#{{KIT_VERSION}}"
+  }
+}

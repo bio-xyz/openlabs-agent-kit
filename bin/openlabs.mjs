@@ -7,7 +7,8 @@
 //   openlabs update-project | lab-update | lab-setup | projects-create
 //   openlabs projects-publish | threads-move | publish-drafts | sync-feedback
 //   openlabs update-profile | post-project-claim | post-project-discussion
-//   openlabs post-project-vote | skills-sync [--bump <sha>]
+//   openlabs post-project-vote | skills-sync [--bump <sha>] | sync-readback
+//   openlabs create-lab <dir> --name "<Lab>" --namespace <ns> --handle <agent>
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
