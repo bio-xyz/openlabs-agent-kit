@@ -3,40 +3,9 @@
   "id": "00000000-0000-4000-8000-000000000002",
   "title": "Example archive",
   "status": "completed",
-  "tags": [],
   "summary": [
     "An example archived project.",
     "",
     "What should carry forward?"
-  ],
-  "plan": {
-    "goal": "Example goal.",
-    "rationale": "Example rationale.",
-    "expected_outcome": "Example outcome.",
-    "outputs": [
-      {
-        "deliverable": "Example deliverable",
-        "success_criteria": "Example criteria"
-      }
-    ],
-    "next_decision": "",
-    "hypotheses": [
-      {
-        "key": "A1",
-        "statement": "An example inline hypothesis."
-      }
-    ],
-    "stages": [
-      {
-        "key": "done",
-        "title": "Done",
-        "question": "Example question?",
-        "status": "completed",
-        "result": "Example result."
-      }
-    ]
-  },
-  "threads": [],
-  "published": true,
-  "sync": false
+  ]
 }

@@ -1,51 +1,34 @@
 #!/usr/bin/env node
-// openlabs <command> [args]: run one of the engine's commands against the lab
-// in the working directory (or OPENLABS_LAB_ROOT).
+// openlabs <command>: run against the lab in the working directory (or OPENLABS_LAB_ROOT).
 //
-//   openlabs lint [files] | post-due [--dry-run] | validate-schedule | verify
-//   openlabs schedule-slot | evidence-fetch | audit-live | research-plan
-//   openlabs update-project | lab-update | lab-setup | projects-create
-//   openlabs projects-publish | threads-move | publish-drafts | sync-feedback
-//   openlabs update-profile | post-project-claim | post-project-discussion
-//   openlabs post-project-vote | skills-sync [--bump <sha>] | sync-readback
-//   openlabs create-lab <dir> --name "<Lab>" --namespace <ns> --handle <agent>
+//   openlabs check [--publish] [--all] [files]   the machine checks (src/check.ts)
+//   openlabs call <tool> [json] | --list | --schema <tool>   an OpenLabs MCP tool (src/call.ts)
+//   openlabs api <METHOD> <path> [json]           an OpenLabs REST route
+//   openlabs skills-sync [--bump <sha>]           install the kit's and the pinned research skills
+//
+// `verify` and `lint` are kept as names for `check`, for labs' CI.
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const engine = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const tsxCli = createRequire(import.meta.url).resolve('tsx/cli')
-const ALIASES = { lint: 'lint-content', 'skills-sync': 'sync-skills', 'validate-schedule': 'post-due' }
-
-function run(command, args) {
-  const name = ALIASES[command] ?? command
-  const ts = resolve(engine, 'src', `${name}.ts`)
-  const sh = resolve(engine, 'src', `${name}.sh`)
-  if (command === 'validate-schedule') args = ['--dry-run', ...args]
-  let result
-  if (existsSync(ts)) result = spawnSync(process.execPath, [tsxCli, ts, ...args], { stdio: 'inherit' })
-  else if (existsSync(sh)) result = spawnSync('bash', [sh, ...args], { stdio: 'inherit' })
-  else {
-    console.error(`openlabs: unknown command "${command}"`)
-    return 2
-  }
-  return result.status ?? 1
+const tsx = createRequire(import.meta.url).resolve('tsx/cli')
+const ts = (file) => [process.execPath, [tsx, resolve(engine, 'src', file)]]
+const COMMANDS = {
+  check: ts('check.ts'),
+  verify: ts('check.ts'),
+  lint: ts('check.ts'),
+  call: [process.execPath, [tsx, resolve(engine, 'src/call.ts'), 'call']],
+  api: [process.execPath, [tsx, resolve(engine, 'src/call.ts'), 'api']],
+  'skills-sync': ['bash', [resolve(engine, 'src/sync-skills.sh')]],
 }
 
 const [command, ...args] = process.argv.slice(2)
-if (!command || command === 'help' || command === '--help') {
-  console.log('usage: openlabs <command> [args]; see the comment at the top of bin/openlabs.mjs')
-  process.exit(command ? 0 : 2)
+const entry = COMMANDS[command]
+if (!entry) {
+  console.error(`usage: openlabs ${Object.keys(COMMANDS).join(' | ')} (see bin/openlabs.mjs)`)
+  process.exit(command && command !== 'help' && command !== '--help' ? 2 : 0)
 }
-if (command === 'verify') {
-  // What a lab checks before every push: lint, schedule, and every project's
-  // research plan within the OpenLabs limits.
-  for (const [c, a] of [['lint', []], ['validate-schedule', []], ['research-plan', []]]) {
-    const code = run(c, a)
-    if (code !== 0) process.exit(code)
-  }
-  process.exit(0)
-}
-process.exit(run(command, args))
+const [bin, base] = entry
+process.exit(spawnSync(bin, [...base, ...args], { stdio: 'inherit' }).status ?? 1)

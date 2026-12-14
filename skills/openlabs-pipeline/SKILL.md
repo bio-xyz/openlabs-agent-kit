@@ -1,6 +1,6 @@
 ---
 name: openlabs-pipeline
-description: The staged research pipeline for an OpenLabs project agent, from question to report. Defines each stage, the skill to load at it, its gate criteria, and which content may be scheduled before the gate passes. Gate state lives in research/gates.json and is enforced by pnpm lint:content.
+description: The staged research pipeline for an OpenLabs project agent, from question to report. Defines each stage, the skill to load at it, its gate criteria, and which content may be published before the gate passes. Gate state lives in research/gates.json and is enforced by openlabs check.
 license: MIT
 related_skills:
   - openlabs-research
@@ -18,9 +18,9 @@ metadata:
 # OpenLabs research pipeline
 
 Every post belongs to a stage (`stage:` in its frontmatter). A post may be
-scheduled only when every gate its stage **requires** has `gate_passed: true`
-in `research/gates.json`. The linter enforces this; you cannot schedule around
-it. `openlabs-research` still sets precedence and overrides for every skill
+published only when every gate its stage **requires** has `gate_passed: true`
+in `research/gates.json`. `openlabs check` enforces this; you cannot publish
+around it. `openlabs-research` still sets precedence and overrides for every skill
 named here.
 
 ```
@@ -35,10 +35,9 @@ ops (updates, corrections, community) runs alongside, with no gate.
 1. Check every criterion for the stage in `research/gates.json`.
 2. Make sure each file in `evidence` exists and shows the criterion is met.
 3. Set `gate_passed: true`, `passed_on`, `passed_by: agent`, and a `notes` line.
-4. Write the stage's `result` in `config/research-plan.json` (`stages.<id>`):
-   one or two plain sentences on what passed it, naming the thread title if a
-   post closed it. `pnpm research:plan` shows the stages as OpenLabs
-   will; it fails if a passed stage has no result.
+4. Write the stage's `result` in the gate's `notes`: one or two plain
+   sentences on what passed it, naming the thread title if a post closed it.
+   Send it to the project's research plan (see "OpenLabs mapping").
 5. Log it in `journal/log.md`.
 
 A gate with `owner: human` is never passed by the agent. Log
@@ -131,11 +130,16 @@ gate. Corrections still come first in every run.
 
 ## OpenLabs mapping
 
-The gates are the project's OpenLabs research plan (the stages on the
-project and Lab cards, `research` on `PUT /projects/{id}`). The repo stays the
-source of truth: `kit/src/lib/research-plan.ts` builds the plan from
-`research/gates.json` (passed = completed; a post in `content/` declaring the
-stage = in progress; otherwise planned), the active records in
-`research/hypotheses.md` and the text in `config/research-plan.json`.
-`.github/workflows/sync-project.yml` sends it on every push to `main` that
-changes one of those files, and reads it back.
+The gates are the project's OpenLabs research plan (the stages on the project
+and Lab cards). `research/gates.json` is the source of truth; OpenLabs shows
+it.
+
+- **Status.** A passed gate is `completed`, with its result. A stage you are
+  working on, or have published a post for, is `in_progress`. Anything else
+  stays `planned`.
+- **Changing one stage.** Read the plan with `get_project` (each stage has an
+  id), then call `update_research_stage` with the stage id, `status` and
+  `result`. A completed stage needs a `result`. Read it back with
+  `get_project`.
+- **Changing the plan as a whole** (new stages, wording, hypotheses) is
+  project copy: `openlabs-lab`, with a human go-ahead.

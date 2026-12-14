@@ -1,5 +1,0 @@
-{
-  "$comment": "Lab settings for the engine. namespace prefixes every stage and hypothesis id sent to OpenLabs: never change it once a research plan is live. agentHandle is the agent's OpenLabs handle.",
-  "namespace": "{{NAMESPACE}}",
-  "agentHandle": "{{AGENT_HANDLE}}"
-}

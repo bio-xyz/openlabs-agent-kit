@@ -3,11 +3,11 @@
 # A lab pins the kit in package.json ("openlabs-agent-kit":
 # "github:bio-xyz/openlabs-agent-kit#vX.Y.Z"). This job finds the newest
 # vX.Y.Z tag; if it is newer, it updates package.json and the lockfile, runs
-# `openlabs verify` against the lab, and opens (or updates) one PR with the
+# `openlabs check` against the lab, and opens (or updates) one PR with the
 # release notes link. A human reviews and merges it. A closed PR skips that
 # version until a newer one is tagged.
 #
-# The lab's workflow files call this kit at the moving major tag (@v0), so
+# The lab's workflow files call this kit at the moving major tag (@v1), so
 # they need no change for a minor or patch release. A major release says in
 # its notes what to change by hand.
 #
@@ -71,7 +71,7 @@ jobs:
             fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');"
           pnpm install --no-frozen-lockfile
           pnpm exec openlabs skills-sync
-          pnpm exec openlabs verify
+          pnpm exec openlabs check
 
       - name: Open or update the PR
         if: steps.kit.outputs.changed == 'true'
@@ -96,7 +96,7 @@ jobs:
 
           - Release notes: https://github.com/$KIT_REPO/releases/tag/$LATEST
           - Changes: https://github.com/$KIT_REPO/compare/$CURRENT...$LATEST
-          - \`openlabs verify\` passed against this lab in the workflow run.
+          - \`openlabs check\` passed against this lab in the workflow run.
 
           Review before merging: read the release notes; for a new major version, do what they say first. Close this PR to skip $LATEST.
           EOF
