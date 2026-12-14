@@ -4,7 +4,8 @@ How an OpenLabs lab agent is built. The kit (this repo) holds the skills, one
 OpenLabs client and the machine checks. Each lab is its own repo, holding only
 its own material: it starts from
 [openlabs-lab-template](https://github.com/bio-xyz/openlabs-lab-template) and
-is kept current by its weekly `update-kit` PR.
+is kept current by `update-kit`: a PR per release, or, with `auto_apply`,
+minor and patch releases applied by themselves once `openlabs check` passes.
 
 **Little code by design.** OpenLabs documents its tools for agents
 (<https://openlabs.bio.xyz/SKILL.md>) and serves them over MCP. Skills tell the
