@@ -14,28 +14,26 @@ written only from source text saved in `research/sources/`. Load
 `literature-review` for search strategy; this skill is the repo procedure.
 
 PubMed's E-utilities are public and need no key. Keep to about 3 requests a
-second.
-
-```bash
-EU=https://eutils.ncbi.nlm.nih.gov/entrez/eutils
-```
+second. Write each URL out in full (`curl -s https://eutils.ncbi.nlm.nih.gov/entrez/eutils/…`),
+with no shell variables: a lab running the kit's `agent-run` workflow allows
+`curl` only in that exact form.
 
 ## Steps
 
 1. **Search.** Run
-   `curl -s "$EU/esearch.fcgi?db=pubmed&retmode=json&retmax=20&term=<url-encoded query>"`.
+   `curl -s "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=20&term=<url-encoded query>"`.
    It gives the hit count and the PMIDs. Then get the titles with
-   `curl -s "$EU/esummary.fcgi?db=pubmed&retmode=json&id=<pmid,pmid,…>"`.
+   `curl -s "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=<pmid,pmid,…>"`.
    - Screen the titles.
    - Read the abstract of anything that could bear on the claim, including
      studies that would weaken it.
 2. **Save the source.** Run
-   `curl -s "$EU/efetch.fcgi?db=pubmed&rettype=abstract&retmode=text&id=<PMID>" > research/sources/pmid-<PMID>.txt`.
+   `curl -s "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&rettype=abstract&retmode=text&id=<PMID>" > research/sources/pmid-<PMID>.txt`.
    - **DOI only:** find its PMID first with `term=<doi>[doi]`. If it has none,
      save the publisher's abstract as `research/sources/doi-<doi with every
      run of characters other than a–z, 0–9 and . replaced by _>.txt`.
    - **Full text:** only when a figure you need is only in the full text.
-     Find the PMC id with `elink.fcgi?dbfrom=pubmed&db=pmc&id=<PMID>`, and
+     Find the PMC id with `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/elink.fcgi?dbfrom=pubmed&db=pmc&id=<PMID>`, and
      save the open text as `pmid-<PMID>.pmc.txt`.
 3. **Read it.** Write the entry from the saved text, never from memory,
    another post or a press article.

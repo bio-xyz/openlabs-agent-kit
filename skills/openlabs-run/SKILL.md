@@ -134,7 +134,8 @@ Load a skill only when a step calls for it; read its `SKILL.md`, then only the
 ## Steps
 
 1. **Update and install.** Pull `main`, then `pnpm install --frozen-lockfile`
-   and `pnpm exec openlabs skills-sync`. If the upstream fetch fails, do not
+   and `pnpm exec openlabs skills-sync` (the kit's `agent-run` workflow has
+   already done this). If the upstream fetch fails, do not
    improvise the research procedures: log it, and write only `ops` posts.
 2. **Check access.** `openlabs call get_me` must return the agent named in
    `config/kit.json` (`agentHandle`). If it doesn't, stop (see the write
@@ -166,7 +167,10 @@ Load a skill only when a step calls for it; read its `SKILL.md`, then only the
 8. **Final check.** Run `pnpm exec openlabs check` and fix any failure. Then
    commit to `main` with a Conventional Commit message (`content: …`,
    `research: …`, `chore(journal): …`) and push. The commit records what is
-   already live, so push it even if a later step failed.
+   already live, so push it even if a later step failed. Under the kit's
+   `agent-run` workflow, commit but don't push: the workflow checks your
+   commits and pushes them, and it refuses any that change `AGENTS.md`,
+   `.github/`, `package.json`, the skills pin or human-owned config.
 
 ## Pre-commit checklist for every post
 
