@@ -8,22 +8,39 @@
 // Arguments are JSON, or @file.json. Inside them, a string "@body:<file.md>"
 // becomes that file's markdown body (no frontmatter), "@title:<file.md>" its
 // title, and "@text:<file>" the whole file, so post text never has to be
-// escaped by hand.
+// escaped by hand. Only the lab's own records can be sent this way: files
+// under content/, drafts/, research/, journal/, templates/ or config/, never a hidden
+// file or anything outside the lab.
 //
 // Prints JSON. On failure it prints {error, status, retryAfterSeconds,
 // details, ...} and exits 1: read `details` (e.g. code content_rejected and
 // the field) before doing anything else.
-import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { readFile, realpath } from 'node:fs/promises'
+import { relative, resolve, sep } from 'node:path'
 import { parseMarkdownFile } from './lib/content.js'
+import { labRoot } from './lib/kit.js'
 import { OpenlabsError, connect, mcp, rest } from './lib/openlabs.js'
+
+const SENDABLE = ['content', 'drafts', 'research', 'journal', 'templates', 'config']
+
+/** Read a lab file that may be sent to OpenLabs, refusing anything else. */
+async function readLabFile(file: string): Promise<string> {
+  const root = await realpath(labRoot())
+  const refuse = () => {
+    throw new OpenlabsError(`refusing to send ${file}: only files under ${SENDABLE.join('/, ')}/ in the lab`, { error: 'file_refused', file })
+  }
+  const path = await realpath(resolve(process.cwd(), file)).catch(refuse)
+  const parts = relative(root, path).split(sep)
+  if (parts[0] === '..' || !SENDABLE.includes(parts[0]) || parts.some((p) => p.startsWith('.'))) refuse()
+  return readFile(path, 'utf8')
+}
 
 async function expand(value: unknown): Promise<unknown> {
   if (typeof value === 'string') {
     const match = value.match(/^@(body|title|text):(.+)$/)
     if (!match) return value
     const [, what, file] = match
-    const source = await readFile(resolve(process.cwd(), file), 'utf8')
+    const source = await readLabFile(file)
     if (what === 'text') return source
     const parsed = parseMarkdownFile(file, source)
     return what === 'body' ? parsed.body : (parsed.metadata.title ?? '').replace(/^"|"$/g, '')
@@ -37,29 +54,32 @@ async function expand(value: unknown): Promise<unknown> {
 
 async function parseArgs(raw: string | undefined): Promise<any> {
   if (raw === undefined) return undefined
-  const text = raw.startsWith('@') && !raw.includes(':') ? await readFile(resolve(process.cwd(), raw.slice(1)), 'utf8') : raw
+  const text = raw.startsWith('@') && !raw.includes(':') ? await readLabFile(raw.slice(1)) : raw
   return expand(JSON.parse(text))
 }
 
 const print = (value: unknown) => console.log(JSON.stringify(value, null, 2))
-const [mode, ...rest_] = process.argv.slice(2)
+const [mode, ...args] = process.argv.slice(2)
 
 try {
-  const c = await connect()
+  // Arguments are read and checked before signing in, so a refused file never
+  // costs a sign-in.
   if (mode === 'api') {
-    const [method, path, body] = rest_
+    const [method, path, body] = args
     if (!method || !path) throw new OpenlabsError('usage: openlabs api <METHOD> <path> [json]', { error: 'usage' })
-    print(await rest(c, method, path, await parseArgs(body)))
+    const payload = await parseArgs(body)
+    print(await rest(await connect(), method, path, payload))
   } else {
-    const session = await mcp(c)
-    const [first, second] = rest_
+    const [first, second] = args
+    if (!first) throw new OpenlabsError('usage: openlabs call <tool> [json] | --list | --schema <tool>', { error: 'usage' })
+    const payload = first.startsWith('--') ? undefined : ((await parseArgs(second)) ?? {})
+    const session = await mcp(await connect())
     if (first === '--list') print(session.tools.map((t) => t.name).sort())
     else if (first === '--schema') {
       const tool = session.tools.find((t) => t.name === second)
       if (!tool) throw new OpenlabsError(`no tool "${second}"`, { error: 'unknown_tool', tools: session.tools.map((t) => t.name) })
       print(tool)
-    } else if (first) print(await session.call(first, (await parseArgs(second)) ?? {}))
-    else throw new OpenlabsError('usage: openlabs call <tool> [json] | --list | --schema <tool>', { error: 'usage' })
+    } else print(await session.call(first, payload))
   }
 } catch (error) {
   print(error instanceof OpenlabsError ? error.report : { error: 'failed', message: (error as Error).message })
