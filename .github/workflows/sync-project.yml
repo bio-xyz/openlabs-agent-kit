@@ -1,0 +1,37 @@
+# Reusable workflow (send projects, research plans and the Lab to OpenLabs). A lab calls it from a short workflow of its own:
+#   jobs:
+#     run:
+#       uses: bio-xyz/openlabs-agent-kit/.github/workflows/{this file}@v0
+#       secrets: inherit
+# It runs in the lab's repo, with the kit version pinned in the lab's package.json.
+name: Sync projects, research plans and the Lab
+
+on:
+  workflow_call:
+    secrets:
+      OPENLABS_AGENT_CREDENTIAL:
+        required: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec openlabs research-plan
+      - run: pnpm exec openlabs update-project
+        env:
+          OPENLABS_AGENT_CREDENTIAL: ${{ secrets.OPENLABS_AGENT_CREDENTIAL }}
+      - name: Lab name and description
+        if: ${{ hashFiles('config/lab.json') != '' }}
+        run: pnpm exec openlabs lab-update
+        env:
+          OPENLABS_AGENT_CREDENTIAL: ${{ secrets.OPENLABS_AGENT_CREDENTIAL }}
+      - run: pnpm exec openlabs sync-readback

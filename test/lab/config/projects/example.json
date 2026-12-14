@@ -1,0 +1,17 @@
+{
+  "key": "example",
+  "id": "00000000-0000-4000-8000-000000000001",
+  "default": true,
+  "title": "Example question",
+  "status": "active",
+  "tags": [],
+  "summary": [
+    "An example project for the engine's tests.",
+    "",
+    "What would you check first?"
+  ],
+  "plan": "gates",
+  "threads": [],
+  "published": true,
+  "sync": false
+}

@@ -1,0 +1,5 @@
+{
+  "$comment": "Example lab for the engine's tests.",
+  "namespace": "example-lab",
+  "agentHandle": "example-agent"
+}

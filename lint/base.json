@@ -1,0 +1,37 @@
+{
+  "$comment": "Rules every lab gets. A lab's config/lint.json says \"extends\": \"base\" and adds its own: its banned patterns run before these, its scalar settings replace these, its allowedNumbers and labelledKinds are added to these.",
+  "maxWords": 400,
+  "institutionPattern": "\\b(University|Universität|Institute|Institut|Hospital|Clinic|Klinik|Foundation|Centre|Center|College)\\b",
+  "labelledKinds": [
+    "Community",
+    "Culture"
+  ],
+  "allowedNumbers": [],
+  "bannedPatterns": [
+    {
+      "pattern": "\\$[A-Z]{2,}\\b",
+      "reason": "token mention",
+      "severity": "error"
+    },
+    {
+      "pattern": "\\b(cures?|guaranteed|proven to)\\b",
+      "reason": "overclaim",
+      "severity": "error"
+    },
+    {
+      "pattern": "\\boutlived\\b|\\bnot correlation\\b|\\bindependent of (other )?lifestyle\\b",
+      "reason": "causal wording for observational evidence (allowed only when quoting what is being corrected)",
+      "severity": "warn"
+    },
+    {
+      "pattern": "\\b(\\d+)\\s*%\\s*(reduction|lower risk)\\b",
+      "reason": "headline risk reduction: give hazard ratio, interval, comparison and design instead",
+      "severity": "warn"
+    },
+    {
+      "pattern": "\\bdose[- ]dependent\\b",
+      "reason": "dose-response claim: needs the per-level intervals, and is still observational",
+      "severity": "warn"
+    }
+  ]
+}

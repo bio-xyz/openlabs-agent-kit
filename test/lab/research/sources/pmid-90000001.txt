@@ -1,0 +1,3 @@
+Made-up source text for the engine's tests (PMID 90000001 is fictional).
+
+An online survey. 423 users answered the sleep item; 353 of 423 reported better sleep.

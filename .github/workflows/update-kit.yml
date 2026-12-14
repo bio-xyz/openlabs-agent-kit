@@ -1,0 +1,109 @@
+# Reusable workflow: once a week, move a lab to the newest kit release.
+#
+# A lab pins the kit in package.json ("openlabs-agent-kit":
+# "github:bio-xyz/openlabs-agent-kit#vX.Y.Z"). This job finds the newest
+# vX.Y.Z tag; if it is newer, it updates package.json and the lockfile, runs
+# `openlabs verify` against the lab, and opens (or updates) one PR with the
+# release notes link. A human reviews and merges it. A closed PR skips that
+# version until a newer one is tagged.
+#
+# The lab's workflow files call this kit at the moving major tag (@v0), so
+# they need no change for a minor or patch release. A major release says in
+# its notes what to change by hand.
+#
+# Caller: permissions contents: write, pull-requests: write. Needs Settings →
+# Actions → General → "Allow GitHub Actions to create and approve pull requests".
+name: Update the OpenLabs agent kit
+
+on:
+  workflow_call:
+
+concurrency:
+  group: update-openlabs-kit
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: chore/update-openlabs-kit
+      GH_TOKEN: ${{ github.token }}
+      KIT_REPO: bio-xyz/openlabs-agent-kit
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Compare the pinned kit with the newest release
+        id: kit
+        run: |
+          spec="$(node -p "require('./package.json').dependencies['openlabs-agent-kit'] ?? ''")"
+          current="${spec##*#}"
+          latest="$(git ls-remote --tags --refs "https://github.com/$KIT_REPO" 'v*.*.*' \
+            | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          if [ -z "$latest" ] || [ "$current" = "$latest" ]; then
+            echo "Kit is at the newest release (${current:-none})."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          elif [ "$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -1)" != "$latest" ]; then
+            echo "Pinned $current is newer than $latest; nothing to do."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Move the pin and verify
+        if: steps.kit.outputs.changed == 'true'
+        env:
+          LATEST: ${{ steps.kit.outputs.latest }}
+        run: |
+          node -e "
+            const fs = require('fs'); const p = JSON.parse(fs.readFileSync('package.json'));
+            p.dependencies['openlabs-agent-kit'] = 'github:' + process.env.KIT_REPO + '#' + process.env.LATEST;
+            fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');"
+          pnpm install --no-frozen-lockfile
+          pnpm exec openlabs skills-sync
+          pnpm exec openlabs verify
+
+      - name: Open or update the PR
+        if: steps.kit.outputs.changed == 'true'
+        env:
+          CURRENT: ${{ steps.kit.outputs.current }}
+          LATEST: ${{ steps.kit.outputs.latest }}
+        run: |
+          title="Update the OpenLabs agent kit to $LATEST"
+          if gh pr list --head "$BRANCH" --base main --state closed --json title \
+               --jq '.[].title' | grep -qxF "$title"; then
+            echo "PR for $LATEST was closed without merging; skipping until a newer release."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add package.json pnpm-lock.yaml
+          git commit -m "chore(kit): update openlabs-agent-kit to $LATEST"
+          git push --force origin "$BRANCH"
+          body="$(cat <<EOF
+          Moves this lab to \`openlabs-agent-kit\` $LATEST (from $CURRENT).
+
+          - Release notes: https://github.com/$KIT_REPO/releases/tag/$LATEST
+          - Changes: https://github.com/$KIT_REPO/compare/$CURRENT...$LATEST
+          - \`openlabs verify\` passed against this lab in the workflow run.
+
+          Review before merging: read the release notes; for a new major version, do what they say first. Close this PR to skip $LATEST.
+          EOF
+          )"
+          existing="$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number')"
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" --title "$title" --body "$body"
+          else
+            gh pr create --head "$BRANCH" --base main --title "$title" --body "$body"
+          fi

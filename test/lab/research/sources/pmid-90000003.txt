@@ -1,0 +1,3 @@
+Made-up source text for the engine's tests (PMID 90000003 is fictional).
+
+A prospective cohort of 2315 men followed for 20 years.

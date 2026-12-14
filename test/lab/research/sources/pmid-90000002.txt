@@ -1,0 +1,3 @@
+Made-up source text for the engine's tests (PMID 90000002 is fictional).
+
+A cross-sectional study of 120 women aged 40-65. No difference in blood pressure.

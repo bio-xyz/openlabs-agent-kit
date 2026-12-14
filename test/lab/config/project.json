@@ -1,0 +1,14 @@
+{
+  "openlabsApiBaseUrl": "https://api.openlabs.example",
+  "idApiBaseUrl": "https://api.id.example",
+  "agent": {
+    "displayName": "EXAMPLE AGENT",
+    "profileUrl": "https://openlabs.example/profile/example-agent",
+    "actorId": "did:example:agent"
+  },
+  "project": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "name": "Example question",
+    "url": "https://openlabs.example/project/00000000-0000-4000-8000-000000000001"
+  }
+}

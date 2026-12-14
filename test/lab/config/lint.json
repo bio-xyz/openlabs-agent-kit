@@ -1,0 +1,58 @@
+{
+  "$comment": "Example lab for the engine's tests: a made-up sauna lab with its own domain rules on top of the base.",
+  "extends": "base",
+  "schedule": {
+    "time": "17:00:00",
+    "timezone": "Europe/Berlin"
+  },
+  "evidencePath": "research/evidence.md",
+  "allowedNumbers": [
+    "40",
+    "65",
+    "40–65",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10"
+  ],
+  "allowedNumbersNote": "Example lab: 40–65 is its question's age band; 1–10 are list markers.",
+  "bannedPatterns": [
+    {
+      "pattern": "\\d+\\s*°\\s*[CF]",
+      "reason": "temperature: allowed only when describing a cited study, never as advice",
+      "severity": "warn"
+    },
+    {
+      "pattern": "\\d+\\s*(-|–|to)?\\s*\\d*\\s*-?\\s*(min|mins|minute|minutes)\\b",
+      "reason": "session length: allowed only when describing a cited study, never as advice",
+      "severity": "warn"
+    },
+    {
+      "pattern": "\\b(should|recommend|aim for|try)\\b[^.?!]*\\b(sessions?|times)\\s+(a|per)\\s+week\\b",
+      "reason": "frequency as advice",
+      "severity": "error"
+    },
+    {
+      "pattern": "\\bwho should (use|try|sauna|bathe)\\b",
+      "reason": "who-should-sauna advice",
+      "severity": "error"
+    },
+    {
+      "pattern": "ten thousand years|10,000 years",
+      "reason": "mythology slogan",
+      "severity": "error"
+    },
+    {
+      "pattern": "Heat\\. Cold\\. Community\\. Science\\.",
+      "reason": "slogan",
+      "severity": "error"
+    }
+  ],
+  "confirmedPartners": []
+}

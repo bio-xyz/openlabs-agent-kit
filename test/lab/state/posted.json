@@ -1,0 +1,23 @@
+{
+  "projectClaims": [],
+  "projectVotes": [],
+  "projectUpdates": [
+    {
+      "slug": "u1-example-update",
+      "openlabsId": "00000000-0000-4000-8000-000000000011",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "postedBy": "example-agent"
+    }
+  ],
+  "projectDiscussions": [
+    {
+      "slug": "d0-example-thread",
+      "openlabsId": "00000000-0000-4000-8000-000000000012",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "postedBy": "example-agent"
+    }
+  ],
+  "postEdits": [],
+  "updateComments": [],
+  "biosPings": []
+}

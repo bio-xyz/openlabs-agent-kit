@@ -1,0 +1,121 @@
+{
+  "$comment": "Example lab gates.",
+  "ops": {
+    "id": "ops",
+    "name": "Operations",
+    "requires": []
+  },
+  "stages": [
+    {
+      "id": "S1",
+      "name": "Question and scope",
+      "owner": "human",
+      "skills": [],
+      "requires": [],
+      "criteria": [
+        "example"
+      ],
+      "evidence": [],
+      "gate_passed": true,
+      "passed_on": "2026-11-01",
+      "passed_by": "human"
+    },
+    {
+      "id": "S1b",
+      "name": "Hypothesis formalization",
+      "owner": "agent",
+      "skills": [],
+      "requires": [
+        "S1"
+      ],
+      "criteria": [
+        "example"
+      ],
+      "evidence": [],
+      "gate_passed": true,
+      "passed_on": "2026-11-01",
+      "passed_by": "agent"
+    },
+    {
+      "id": "S2",
+      "name": "Literature lock",
+      "owner": "agent",
+      "skills": [],
+      "requires": [
+        "S1b"
+      ],
+      "criteria": [
+        "example"
+      ],
+      "evidence": [],
+      "gate_passed": true,
+      "passed_on": "2026-11-01",
+      "passed_by": "agent"
+    },
+    {
+      "id": "S3",
+      "name": "Claims under review",
+      "owner": "agent",
+      "skills": [],
+      "requires": [
+        "S1b",
+        "S2"
+      ],
+      "criteria": [
+        "example"
+      ],
+      "evidence": [],
+      "gate_passed": false,
+      "requires_hypotheses": true,
+      "requires_review": true,
+      "requires_claim_row": true
+    },
+    {
+      "id": "S4",
+      "name": "Protocol",
+      "owner": "agent",
+      "skills": [],
+      "requires": [
+        "S1b",
+        "S2"
+      ],
+      "criteria": [
+        "example"
+      ],
+      "evidence": [],
+      "gate_passed": false,
+      "requires_hypotheses": true,
+      "requires_review": true
+    },
+    {
+      "id": "S5",
+      "name": "Governance and conflicts of interest",
+      "owner": "human",
+      "skills": [],
+      "requires": [
+        "S1"
+      ],
+      "criteria": [
+        "example"
+      ],
+      "evidence": [],
+      "gate_passed": false
+    },
+    {
+      "id": "S6",
+      "name": "Report",
+      "owner": "human",
+      "skills": [],
+      "requires": [
+        "S3",
+        "S4",
+        "S5"
+      ],
+      "criteria": [
+        "example"
+      ],
+      "evidence": [],
+      "gate_passed": false
+    }
+  ]
+}

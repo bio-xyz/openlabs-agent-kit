@@ -1,0 +1,140 @@
+# Reusable workflow. A lab calls it weekly with `permissions: contents: write,
+# pull-requests: write` and `uses: bio-xyz/openlabs-agent-kit/.github/workflows/update-skills.yml@v0`.
+#
+# Weekly check for upstream changes to the research skills.
+#
+# The skills are not committed; agent runs fetch them at the pinned commit in
+# .agents/skills/vendor.json and check their treeSha256. This job compares the
+# pinned files with upstream HEAD. If any skill we use changed, it opens (or
+# updates) one PR that moves the pin and checksum, with the upstream compare
+# link and a list of changed files. A human reviews and merges it; the agent
+# never bumps the pin itself.
+#
+# Needs: Settings → Actions → General → "Allow GitHub Actions to create and
+# approve pull requests". PRs opened with GITHUB_TOKEN do not trigger other
+# workflows, so this job runs `openlabs verify` itself before opening the PR.
+name: Update research skills
+
+on:
+  workflow_call:
+
+concurrency:
+  group: update-research-skills
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: chore/update-research-skills
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Compare pin with upstream
+        id: pin
+        run: |
+          repo="$(node -p "require('./.agents/skills/vendor.json').source.repo")"
+          current="$(node -p "require('./.agents/skills/vendor.json').source.commit")"
+          latest="$(git ls-remote "https://github.com/$repo" HEAD | cut -f1)"
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          if [ "$current" = "$latest" ]; then
+            echo "Pinned commit is upstream HEAD ($current). Nothing to do."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compare pinned skills with upstream HEAD
+        id: vendor
+        if: steps.pin.outputs.changed == 'true'
+        run: |
+          old="$RUNNER_TEMP/skills-pinned"
+          new="$RUNNER_TEMP/skills-latest"
+          SKILLS_DEST="$old" pnpm exec openlabs skills-sync
+          SKILLS_DEST="$new" pnpm exec openlabs skills-sync --bump "${{ steps.pin.outputs.latest }}"
+          # A pin-only move (upstream changed other skills) is not worth a PR.
+          if git diff --no-index --quiet "$old" "$new"; then
+            echo "Upstream moved but none of our skills changed."
+            git checkout -- .agents/skills/vendor.json
+            echo "skills_changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skills_changed=true" >> "$GITHUB_OUTPUT"
+          {
+            echo 'stat<<EOF'
+            git diff --no-index --stat=100 "$old" "$new" \
+              | sed "s|$old/||; s|$new/||; s|$RUNNER_TEMP/skills-[a-z]*/||g" | tail -40 || true
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Verify
+        if: steps.vendor.outputs.skills_changed == 'true'
+        run: |
+          pnpm exec openlabs verify
+
+      - name: Open or update the PR
+        if: steps.vendor.outputs.skills_changed == 'true'
+        env:
+          REPO: ${{ steps.pin.outputs.repo }}
+          CURRENT: ${{ steps.pin.outputs.current }}
+          LATEST: ${{ steps.pin.outputs.latest }}
+          STAT: ${{ steps.vendor.outputs.stat }}
+        run: |
+          short="${LATEST:0:7}"
+          title="Update research skills to $short"
+          # A human closed the PR for this exact upstream commit: respect that.
+          if gh pr list --head "$BRANCH" --base main --state closed --json title \
+               --jq '.[].title' | grep -qxF "$title"; then
+            echo "PR for $short was closed without merging; skipping until upstream moves."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add .agents/skills/vendor.json
+          git commit -m "chore(skills): update research skills to $short"
+          git push --force origin "$BRANCH"
+
+          body="$(cat <<EOF
+          Upstream \`$REPO\` changed at least one of the research skills this repo uses. This PR moves the pin and checksum in \`.agents/skills/vendor.json\`; agent runs fetch the skills at that commit and refuse to run on files with a different checksum.
+
+          - Pinned: \`${CURRENT:0:7}\` → \`$short\`
+          - Upstream changes: https://github.com/$REPO/compare/$CURRENT...$LATEST
+          - \`openlabs verify\` passed in the workflow run.
+
+          ## Review before merging
+
+          - [ ] Read the upstream diff (compare link above) for every changed \`SKILL.md\` and \`references/\` file listed below.
+          - [ ] Nothing conflicts with the kit's \`openlabs-research\` skill or \`openlabs-pipeline\` (precedence, evidence discipline, no advice, no outreach, no API-key scripts).
+          - [ ] No new script that needs network access or an API key; if there is one, add it to \`exclude\` in \`vendor.json\`.
+          - [ ] Skill names and \`related_skills\` still match.
+
+          ## Changed files
+
+          \`\`\`
+          $STAT
+          \`\`\`
+
+          Opened by the kit's \`update-skills\` workflow. Close this PR to skip this upstream version; the workflow stays quiet until upstream moves again.
+          EOF
+          )"
+
+          existing="$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number')"
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" --title "$title" --body "$body"
+          else
+            gh pr create --head "$BRANCH" --base main --title "$title" --body "$body"
+          fi
